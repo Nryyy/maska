@@ -6,21 +6,6 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-### Changed
-
-- `default_recognizers` moved to `maska.pipeline`. The old import from
-  `maska.recognizers` still works but raises a `DeprecationWarning`.
-- Internals: the label format lives in `maska.labels`, merging of name forms in
-  `maska.persons`; `maska.recognizers` no longer depends on `maska.languages`.
-
-### Fixed
-
-- A capitalized word right after «провулок», «шосе», «узвіз», «майдан(у/і)», «мкр.»,
-  «набережної» is no longer taken for a person's name. The name and
-  address recognizers now share one list of street words.
-- «площею» (instrumental of «площа») is recognized as a street word, so
-  «площею Ринок, буд. 5» is found as an address.
-
 ## [0.1.0] - 2026-12-27
 
 ### Added
@@ -32,6 +17,8 @@ All notable changes are listed here. The format follows
   Ukrainian (`uk`, country `UA`) is the first language.
 - Recognizers: e-mail, Ukrainian phone, IBAN (mod 97), RNOKPP (check digit), payment
   card (Luhn), street address, person names (initials patterns, pymorphy3 tags, spaCy NER).
+- `maska.pipeline.default_recognizers()` to build the recognizer set for a language and
+  countries, e.g. to add your own recognizers to it.
 - Overlap resolution: score threshold, the longer span wins.
 - Grammatical case merging for names via pymorphy3 lemmas.
 - Labels already present in the input are skipped when numbering.
