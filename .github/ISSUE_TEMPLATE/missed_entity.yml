@@ -1,0 +1,34 @@
+name: Missed entity
+description: Personal data that maska did not mask
+labels: ["detection", "missed-entity"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **Do not paste real personal data.** Replace names, numbers and addresses
+        with invented ones of the same shape (same format, valid check digit if any).
+  - type: textarea
+    id: text
+    attributes:
+      label: Text (invented)
+      description: The shortest fragment that reproduces the problem.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What should have been masked, and as which type
+      placeholder: "«Богдане» → PERSON"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of Masker().find(text)
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version and NER
+      placeholder: "0.1.0, uk_core_news_lg installed"

@@ -1,0 +1,30 @@
+name: Bug report
+description: A crash, a wrong unmask, an API problem or anything else that is broken
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "⚠️ **Do not paste real personal data**, mappings from real texts included."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Code or a curl command with invented data.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "maska 0.1.0, Python 3.12, Docker / pip, OS"

@@ -1,0 +1,30 @@
+name: False positive
+description: maska masked something that is not personal data
+labels: ["detection", "false-positive"]
+body:
+  - type: markdown
+    attributes:
+      value: "⚠️ **Do not paste real personal data.** Use invented values."
+  - type: textarea
+    id: text
+    attributes:
+      label: Text (invented)
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: wrong
+    attributes:
+      label: What was masked by mistake
+      placeholder: "«Виконавець» → PERSON"
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of Masker().find(text)
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version and NER

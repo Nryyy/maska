@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: lint + tests (Python ${{ matrix.python }}, no spaCy model)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --extra api --extra uk --group dev
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+  core-only:
+    name: core install without language extras
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --no-dev
+      - name: import works, Ukrainian asks for its extra
+        run: |
+          uv run --no-sync python - <<'PY'
+          import maska
+          try:
+              maska.Masker(lang="uk")
+          except maska.MissingLanguageDependencies as e:
+              assert "maska[uk]" in str(e), e
+          else:
+              raise SystemExit("expected MissingLanguageDependencies")
+          assert maska.Masker.unmask("<PERSON_1>", {"<PERSON_1>": "x"}).text == "x"
+          PY
+
+  eval:
+    name: metrics with spaCy uk_core_news_lg
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --all-extras --group dev --group model-uk
+      - run: uv run pytest -q
+      - run: uv run python eval/evaluate.py | tee metrics.txt
+      - name: Metrics summary
+        run: |
+          { echo '### Metrics'; echo '```'; cat metrics.txt; echo '```'; } > metrics.md
+          cat metrics.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment metrics on the pull request
+        if: github.event_name == 'pull_request'
+        # Fails on pull requests from forks (read-only token); the summary is still there.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} --edit-last --body-file metrics.md \
+            || gh pr comment ${{ github.event.pull_request.number }} --body-file metrics.md
+
+  docker:
+    name: docker build + smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t maska .
+      - run: |
+          docker run -d --name pii -p 8000:8000 maska
+          for i in $(seq 1 60); do curl -sf localhost:8000/health && break; sleep 2; done
+          curl -sf localhost:8000/mask -H 'Content-Type: application/json' \
+            -d '{"text":"Погоджує Іваненко П.М., ivanenko@example.com"}' | tee out.json
+          grep -q '<PERSON_1>' out.json
