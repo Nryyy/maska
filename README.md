@@ -39,10 +39,11 @@ Ukrainian texts, with Ukrainian country identifiers (UA) on by default:
 | `PHONE` | +380 67 123 45 67, (044) 235-17-60, 0671234567 | regex, Ukrainian formats (country `UA`) |
 | `IBAN` | UA21 3223 1300 … | regex + per-country length + mod 97 |
 | `RNOKPP` | 3030526017 (Ukrainian taxpayer number, ІПН) | regex + check digit (country `UA`); lower score without a keyword (РНОКПП/ІПН/код) nearby |
+| `PASSPORT` | КВ 482913, серія КВ № 482913, ID-картка 004817263 | regex + a keyword before the number (паспорт, ID-картка; for booklets also серія) (country `UA`) |
 | `CARD` | 5555 5555 5555 4444 | regex + Luhn |
 | `ADDRESS` | 01001, м. Київ, вул. Лесі Українки, буд. 12, кв. 34 | patterns like «вул./просп./пров. …, буд. …, кв. …» |
 
-Not detected: passport and ID-card numbers, dates of birth, organization names,
+Not detected: dates of birth, organization names,
 vehicle plates, addresses without a street type word (e.g. «Хрещатик, 22»).
 
 ## Installation
@@ -142,7 +143,7 @@ src/maska/
   pipeline.py    # which recognizers run: common + country + language + spaCy NER
   recognizers/   # each has find(text) -> list[Entity(start, end, type, score)]
     common.py    #   e-mail, IBAN, card
-    countries/   #   ua.py: phone, RNOKPP
+    countries/   #   ua.py: phone, RNOKPP, passport
   languages/     # one package per language: uk/ (names, addresses, pymorphy3 lemmas)
   resolver.py    # score threshold (0.4, can be set per type); of overlapping spans the longer wins
   labels.py      # label format <TYPE_N>, numbering that skips labels already in the text
@@ -170,7 +171,7 @@ eval/<lang>/     # annotated set per language; eval/evaluate.py computes the met
 
 ## Metrics
 
-Ukrainian: 82 fictional fragments (contracts, orders, letters, chats) with 162
+Ukrainian: 91 fictional fragments (contracts, orders, letters, chats) with 172
 annotated entities in `eval/uk/dataset.jsonl`. All names, numbers and addresses in it are invented; see
 [eval/README.md](eval/README.md) for how the data was made and the annotation rules.
 One command:
@@ -190,13 +191,14 @@ ADDRESS       16  100.0%   93.8%   96.8%    100.0%   93.8%   96.8%
 CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
-PERSON        99   99.0%   98.0%   98.5%     99.0%   98.0%   98.5%
-PHONE         14  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
-RNOKPP        10  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
-ALL          162   99.4%   98.1%   98.8%     99.4%   98.1%   98.8%
+PASSPORT       6  100.0%   83.3%   90.9%    100.0%   83.3%   90.9%
+PERSON       101   99.0%   98.0%   98.5%     99.0%   98.0%   98.5%
+PHONE         15  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
+RNOKPP        11  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
+ALL          172   99.4%   97.7%   98.5%     99.4%   97.7%   98.5%
 ```
 
-Without spaCy: PERSON P 98.9% / R 91.9%, overall F1 96.8%.
+Without spaCy: PERSON P 98.9% / R 92.1%, overall F1 96.7%.
 
 **Presidio on the same set.** The setup uses the same spaCy model and Presidio's
 built-in recognizers for email, UA phone, IBAN and card; its LOCATION is counted as
@@ -204,14 +206,15 @@ ADDRESS. See `eval/presidio_baseline.py`.
 
 ```
 type        gold       P       R      F1        P~      R~     F1~
-ADDRESS       16   16.7%   31.2%   21.7%     53.3%  100.0%   69.6%
+ADDRESS       16   16.1%   31.2%   21.3%     51.6%  100.0%   68.1%
 CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
-PERSON        99   77.9%   81.8%   79.8%     90.4%   94.9%   92.6%
-PHONE         14   93.3%  100.0%   96.6%     93.3%  100.0%   96.6%
-RNOKPP        10  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
-ALL          162   71.5%   75.9%   73.7%     85.5%   90.7%   88.0%
+PASSPORT       6  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
+PERSON       101   75.9%   81.2%   78.5%     88.9%   95.0%   91.9%
+PHONE         15   93.8%  100.0%   96.8%     93.8%  100.0%   96.8%
+RNOKPP        11  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
+ALL          172   70.2%   72.7%   71.4%     84.3%   87.2%   85.7%
 ```
 
 **How to read these numbers.** The set is small, and the same author wrote both the set
@@ -273,6 +276,9 @@ reformatted, invented and unused, and restores the data.
 * **Not full anonymization.** See above.
 * Ukrainian only for now. Plain text only: no files, PDF or OCR.
 * Phones: Ukrainian formats only. Addresses: only with a street type word.
+* Passport and ID-card numbers have no check digit, so they need a keyword before them:
+  «КВ 482913, це мій паспорт» is missed. `Masker(thresholds={"PASSPORT": 0.3})` also masks
+  booklet numbers without a keyword, at the cost of more false positives.
 * RNOKPP without a keyword nearby gets a low score. Without such a keyword, a 10-digit
   number starting with 0 is treated as a phone.
 

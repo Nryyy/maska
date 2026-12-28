@@ -14,7 +14,7 @@ Each line is `{"id", "genre", "text"}`, and entities are marked inline:
 
 | Language | File | Fragments | Entities |
 |---|---|---|---|
-| Ukrainian | `uk/dataset.jsonl` | 82 | 162 |
+| Ukrainian | `uk/dataset.jsonl` | 91 | 172 |
 
 ## All data is invented
 

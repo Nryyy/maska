@@ -3,8 +3,8 @@
 Presidio ships no setup for Ukrainian, so this is the most direct fair configuration:
 the same spaCy model maska uses for names, and Presidio's own language-neutral
 recognizers for e-mail, phone (the language's countries as regions), IBAN and card
-numbers. Presidio has no РНОКПП recognizer and no street-address recognizer; its
-LOCATION is counted as ADDRESS.
+numbers. This setup has no РНОКПП, Ukrainian passport or street-address recognizer;
+Presidio's LOCATION is counted as ADDRESS.
 
 Install with: uv sync --group presidio --group model-uk
 """

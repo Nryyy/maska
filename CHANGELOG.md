@@ -9,6 +9,7 @@ All notable changes are listed here. The format follows
 ### Added
 
 - AI policy for contributions (`AI_POLICY.md`).
+- `PASSPORT`: Ukrainian passport booklet and ID-card numbers, when a keyword precedes them (#7).
 
 ## [0.1.0] - 2026-12-27
 

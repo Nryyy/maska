@@ -1,9 +1,10 @@
 import pytest
 
+from maska import Masker
 from maska.languages.uk.address import AddressRecognizer
 from maska.languages.uk.names import InitialsNameRecognizer, MorphNameRecognizer
 from maska.recognizers import CardRecognizer, EmailRecognizer, IbanRecognizer
-from maska.recognizers.countries.ua import PhoneRecognizer, RnokppRecognizer
+from maska.recognizers.countries.ua import PassportRecognizer, PhoneRecognizer, RnokppRecognizer
 
 
 def found(rec, text):
@@ -64,6 +65,74 @@ def test_rnokpp_context_raises_score():
     (with_kw,) = rec.find("ІПН 3030526017")
     (without,) = rec.find("число 3030526017")
     assert with_kw.score > without.score
+
+
+def passports(text, **options):
+    """What Masker masks as PASSPORT, so scores and the threshold count too."""
+    masker = Masker(ner=False, **options)
+    return [e.text_in(text) for e in masker.find(text) if e.type == "PASSPORT"]
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("паспорт АА 123456, виданий", "АА 123456"),
+        ("Паспорт: КВ482913", "КВ482913"),
+        ("паспорт серії АА № 123456.", "АА № 123456"),
+        ("паспорт серія АА, номер 123456", "АА, номер 123456"),
+        ("документ серії МЕ №123456", "МЕ №123456"),
+        ("ПАСПОРТ НА 123456", "НА 123456"),
+        ("паспорт AB 123456", "AB 123456"),  # typed with Latin letters
+    ],
+)
+def test_passport_book(text, expected):
+    assert passports(text) == [expected]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ID-картка 001234567",
+        "id картка № 001234567, видана",
+        "ІД-картки № 001234567",
+        "номер айді-картки 001234567",
+        "паспорт громадянина України № 001234567",
+        "passport 001234567",
+    ],
+)
+def test_id_card(text):
+    assert passports(text) == ["001234567"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Замовлення № 123456789 сплачено",
+        "серія 123456789",
+        "накладна РН 123456",
+        "сплатити НА 100000 грн",
+        "паспорт, сплатити НА 100000,50 грн",
+        "паспорт видано 12.05.2015, орган 8012",
+        "паспорт, авто АА 1234 ВВ",
+        "паспорт, посвідчення ВХА 123456",
+        "свідоцтво про народження серія 1-КГ № 123456",
+        "паспорт, рахунок 1234567890123",
+        "Технічний паспорт № 123456789",
+        "техпаспорт 123456789",
+    ],
+)
+def test_passport_look_alikes(text):
+    assert passports(text) == []
+
+
+def test_passport_without_keyword_is_opt_in():
+    text = "Ткаченко, КВ 482913"
+    assert passports(text) == []
+    assert passports(text, thresholds={"PASSPORT": 0.3}) == ["КВ 482913"]
+
+
+def test_id_card_without_keyword_is_never_reported():
+    assert found(PassportRecognizer(), "число 123456789") == []
 
 
 def test_card_luhn():

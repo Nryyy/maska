@@ -1,4 +1,4 @@
-"""Ukraine: phone numbers and РНОКПП (taxpayer number).
+"""Ukraine: phone numbers, РНОКПП (taxpayer number), passports and ID cards.
 
 These depend on the country, not on the language of the text: a Polish letter can
 contain a Ukrainian phone number. Context keywords are Ukrainian and English.
@@ -68,5 +68,35 @@ class RnokppRecognizer(RegexRecognizer):
         return 0.95 if has_context(text, start, self.CONTEXT, window=60) else 0.5
 
 
+class PassportRecognizer(RegexRecognizer):
+    """Passport booklet (two letters + 6 digits: АА 123456) and ID card (9 digits).
+
+    Neither has a check digit, so both need a keyword before them. A booklet number
+    without one gets a score under the default threshold; a bare 9-digit number is dropped.
+    """
+
+    type = "PASSPORT"
+    # Latin letters too: they are often typed instead of the Cyrillic look-alikes.
+    pattern = re.compile(
+        r"(?<![\w\-])"
+        r"(?:[А-ЯҐЄІЇA-Z]{2}(?:,?\s?(?:№|номер))?\s?\d{6}|\d{9})"
+        r"(?![\w\-]|[.,]\d)"
+    )
+    WINDOW = 60
+    CONTEXT = re.compile(r"паспорт|passport|\b(?:[іi][дd]|айді)[\s\-]?(?:карт|card)")
+    SERIES = re.compile(r"\bсері[яїює]")
+    # A vehicle's or a building's papers, not a person's.
+    TECHNICAL = re.compile(r"тех(?:нічн\w+\s+)?паспорт")
+
+    def validate(self, value: str, text: str, start: int) -> float | None:
+        before = text[max(0, start - self.WINDOW) : start].lower()
+        before = self.TECHNICAL.sub("", before)
+        if self.CONTEXT.search(before):
+            return 0.95
+        if value.isdigit():
+            return None
+        return 0.95 if self.SERIES.search(before) else 0.3
+
+
 def recognizers() -> list[Recognizer]:
-    return [PhoneRecognizer(), RnokppRecognizer()]
+    return [PhoneRecognizer(), RnokppRecognizer(), PassportRecognizer()]
