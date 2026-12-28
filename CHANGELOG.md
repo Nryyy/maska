@@ -11,6 +11,13 @@ All notable changes are listed here. The format follows
 - AI policy for contributions (`AI_POLICY.md`).
 - `PASSPORT`: Ukrainian passport booklet and ID-card numbers, when a keyword precedes them (#7).
 - Addresses with the street name before the street type: «Оболонському просп., 21» (#8).
+- Vocative first names without context, next to a comma or before «!»: «Богдане, …»,
+  «Привіт, Богдане», «Ромо!» (#9).
+
+### Fixed
+
+- Names after a word that only ends like «с.», «м.» or «АТ» («час. Дмитре», «адвокат
+  Іваненко П.М.») are no longer skipped.
 
 ## [0.1.0] - 2026-12-27
 

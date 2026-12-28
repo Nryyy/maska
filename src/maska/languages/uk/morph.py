@@ -8,6 +8,9 @@ import pymorphy3
 
 NAME_TAGS = frozenset({"Name", "Surn", "Patr"})
 
+# Dictionary nouns to ignore: in real texts «Дмитре» is the vocative of «Дмитро».
+_SPURIOUS_NOUNS = frozenset({"дмитре"})
+
 
 @lru_cache(maxsize=1)
 def analyzer() -> pymorphy3.MorphAnalyzer:
@@ -34,10 +37,33 @@ def is_known(word: str) -> bool:
     return analyzer().word_is_known(word.lower())
 
 
+def _common_parses(word: str) -> list[pymorphy3.analyzer.Parse]:
+    """Dictionary parses of the word that are not names."""
+    return [
+        p
+        for p in analyzer().parse(word)
+        if p.is_known
+        and not NAME_TAGS & set(p.tag.grammemes)
+        and p.normal_form not in _SPURIOUS_NOUNS
+    ]
+
+
 @lru_cache(maxsize=50_000)
 def has_common_reading(word: str) -> bool:
     """True if some dictionary parse of the word is not a name (e.g. «Віра» = faith)."""
-    return any(not NAME_TAGS & set(p.tag.grammemes) and p.is_known for p in analyzer().parse(word))
+    return bool(_common_parses(word))
+
+
+@lru_cache(maxsize=50_000)
+def is_vocative_name(word: str) -> bool:
+    """True if the word is a first name in the vocative and any common reading is vocative too.
+
+    «Богдане» passes; «Ніколи» and «Далі» do not, although both can be a vocative name.
+    """
+    vocative = any(
+        p.is_known and "Name" in p.tag and "voct" in p.tag for p in analyzer().parse(word)
+    )
+    return vocative and all("voct" in p.tag for p in _common_parses(word))
 
 
 @lru_cache(maxsize=50_000)

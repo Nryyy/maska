@@ -15,9 +15,10 @@ ONE_INITIAL = rf"[{UP}]\."
 _TOKEN = re.compile(rf"{WORD}|[{UP}]\.")
 
 # Words before a capitalized word that make it a street, an organization, etc., not a person.
+# Whole words only («час.» is not «с.»), except for compounds such as «Ощадбанк».
 _NOT_PERSON_BEFORE = re.compile(
-    rf"(?:{STREET_KIND}|(?i:м\.|с\.|смт|місто|міста|селище|область|обл\.|район|р-н|"
-    r"ТОВ|ПрАТ|АТ|КП|ДП|банк[уі]?|компані[яї]|імені|ім\.))\s*[«\"]?\s*$"
+    rf"(?:(?<!\w)(?:{STREET_KIND}|(?i:м\.|с\.|смт|місто|міста|селище|область|обл\.|район|р-н|"
+    r"ТОВ|ПрАТ|АТ|КП|ДП|компані[яї]|імені|ім\.))|(?i:банк[уі]?))\s*[«\"]?\s*$"
 )
 _PERSON_CONTEXT = re.compile(
     r"(?i:гр\.|громадян(?:ин|ка|ина|ки|ці|инові|ину|кою)?|пан|пані|пана|паном|панові|"
@@ -26,6 +27,9 @@ _PERSON_CONTEXT = re.compile(
     r"фоп|позивач\w*|відповідач\w*|орендар\w*|орендодав\w*|підписав\w*|погоджу\w*|"
     r"виконавець|виконавця|виконавцем|відповідальн\w*)\s*$"
 )
+# Punctuation that sets off a form of address: «Привіт, Богдане», «Богдане, …», «Ромо!»
+_ADDRESS_START = re.compile(r",\s*$")
+_ADDRESS_END = re.compile(r"\s*[,!]")
 
 
 class InitialsNameRecognizer:
@@ -119,6 +123,9 @@ class MorphNameRecognizer:
                 score = 0.3  # «Віра», «Надія», «Олена» (also common nouns)
             if at_sentence_start and morph.has_common_reading(word):
                 score -= 0.1
+            set_off = _ADDRESS_START.search(before) or _ADDRESS_END.match(text, end)
+            if set_off and morph.is_vocative_name(word):
+                score = max(score, 0.5)
         if context:
             score = min(0.95, score + 0.3)
         return Entity(start, end, self.type, round(score, 2), "MorphNameRecognizer")

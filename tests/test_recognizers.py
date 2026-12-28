@@ -232,3 +232,76 @@ def test_word_before_a_regular_address_is_not_part_of_it():
 def test_address_after_instrumental_square():
     text = "йти площею Ринок, буд. 5, далі"
     assert found(AddressRecognizer(), text) == ["площею Ринок, буд. 5"]
+
+
+def persons(text):
+    """What Masker masks as PERSON without spaCy, so scores and the threshold count too."""
+    return [e.text_in(text) for e in Masker(ner=False).find(text) if e.type == "PERSON"]
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("Богдане, ти вже говорив?", "Богдане"),
+        ("Квитанцію скинула. Ромо, перекинь", "Ромо"),
+        ("Ромо!", "Ромо"),
+        ("Марино, глянь", "Марино"),
+        ("ну що, Романе, йдемо?", "Романе"),
+        ("Дмитре, там треба підпис", "Дмитре"),
+        ("Привіт, Дмитре", "Дмитре"),
+        ("Привіт, Богдане", "Богдане"),
+        ("Дякую, Ромо.", "Ромо"),
+        ("Як справи, Марино? Чекаю", "Марино"),
+    ],
+)
+def test_vocative_name_without_context(text, expected):
+    assert persons(text) == [expected]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Each of the first five can also be a vocative name in the dictionary.
+        "Ніколи, чуєш, ніколи!",
+        "Далі, за планом",
+        "Люди, увага!",
+        "Має, але не дасть",
+        "Марку, яку купив",
+        "Тому, хто прийде",
+        "Слава! Перемога",
+        "Надія, віра, любов",
+        "Віра, Надія, Любов",
+        "Якщо забули, Ніколи не пізно",
+        "Привіт, Люди",
+        "Спершу звіт, Далі відпустка",
+    ],
+)
+def test_vocative_name_look_alikes(text):
+    assert persons(text) == []
+
+
+def test_vocative_name_needs_punctuation_around_it():
+    (with_comma,) = MorphNameRecognizer().find("Богдане, ти де")
+    (without,) = MorphNameRecognizer().find("Богдане ти де")
+    assert with_comma.score > without.score
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        # The word before the name only ends like «с.», «м.» or «АТ».
+        ("Настав час. Дмитре, підпиши", "Дмитре"),
+        ("Їдемо разом. Богдане, ти з нами?", "Богдане"),
+        ("мій брат Тарас", "Тарас"),
+        ("адвокат Іваненко П.М.", "Іваненко П.М."),
+    ],
+)
+def test_name_after_word_ending_like_an_abbreviation(text, expected):
+    assert persons(text) == [expected]
+
+
+@pytest.mark.parametrize(
+    "text", ["с. Тарас", "(м. Тарас)", "АТ «Тарас»", "Ощадбанк Тарас", "на вул. Тарас"]
+)
+def test_name_after_place_or_company_is_not_a_person(text):
+    assert persons(text) == []

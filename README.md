@@ -65,7 +65,7 @@ uv sync --extra uk --extra api                        # no spaCy
 uv sync --all-extras --group model-uk                 # + spaCy and uk_core_news_lg (~230 MB)
 ```
 
-Without spaCy, Ukrainian names are found by patterns and pymorphy3, with about 92%
+Without spaCy, Ukrainian names are found by patterns and pymorphy3, with about 95%
 recall. When the language's model is installed, `Masker()` turns NER on automatically.
 `Masker(ner=False)` turns it off.
 
@@ -171,7 +171,7 @@ eval/<lang>/     # annotated set per language; eval/evaluate.py computes the met
 
 ## Metrics
 
-Ukrainian: 95 fictional fragments (contracts, orders, letters, chats) with 175
+Ukrainian: 101 fictional fragments (contracts, orders, letters, chats) with 178
 annotated entities in `eval/uk/dataset.jsonl`. All names, numbers and addresses in it are invented; see
 [eval/README.md](eval/README.md) for how the data was made and the annotation rules.
 One command:
@@ -192,13 +192,13 @@ CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 PASSPORT       6  100.0%   83.3%   90.9%    100.0%   83.3%   90.9%
-PERSON       102   99.0%   98.0%   98.5%     99.0%   98.0%   98.5%
+PERSON       105   97.2%  100.0%   98.6%     97.2%  100.0%   98.6%
 PHONE         15  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 RNOKPP        11  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
-ALL          175   99.4%   98.3%   98.9%     99.4%   98.3%   98.9%
+ALL          178   98.3%   99.4%   98.9%     98.3%   99.4%   98.9%
 ```
 
-Without spaCy: PERSON P 98.9% / R 92.2%, overall F1 97.1%.
+Without spaCy: PERSON P 99.0% / R 95.2%, overall F1 98.0%.
 
 **Presidio on the same set.** The setup uses the same spaCy model and Presidio's
 built-in recognizers for email, UA phone, IBAN and card; its LOCATION is counted as
@@ -211,17 +211,18 @@ CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 PASSPORT       6  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
-PERSON       102   74.5%   80.4%   77.4%     88.2%   95.1%   91.5%
+PERSON       105   73.5%   79.0%   76.1%     86.7%   93.3%   89.9%
 PHONE         15   93.8%  100.0%   96.8%     93.8%  100.0%   96.8%
 RNOKPP        11  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
-ALL          175   67.6%   71.4%   69.4%     82.7%   87.4%   85.0%
+ALL          178   67.0%   70.8%   68.9%     81.9%   86.5%   84.2%
 ```
 
 **How to read these numbers.** The set is small, and the same author wrote both the set
 and the detection rules, so the metrics are optimistic. Expect lower numbers on other
 texts. A fair estimate needs a separate held-out set that nobody looked at while tuning.
-Known errors: spaCy tags the word «Виконавець» ("Contractor") as a name; and vocative
-names without context are missed («Богдане», «Ромо»).
+Known errors: spaCy tags the word «Виконавець» ("Contractor") and the title
+«Віра, Надія, Любов» as names; and without spaCy, some names that are also common words
+are missed («Марина», «Вірі»).
 
 ## HTTP API
 
