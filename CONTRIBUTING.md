@@ -75,6 +75,7 @@ Adding a language must not change results for the existing ones: the CI metrics 
 ## Pull requests
 
 - One topic per PR.
+- AI tools are allowed; follow the [AI policy](AI_POLICY.md).
 - CI must pass: ruff, tests, eval and the Docker smoke test.
 - Update `CHANGELOG.md` under "Unreleased".
 - Docs, comments and commit messages are in English. Sample texts are in Ukrainian.

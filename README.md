@@ -282,6 +282,7 @@ Bug reports, missed entities and new recognizers are welcome. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) first. The main rule: **never post real personal
 data** in issues or pull requests. Report detection gaps that leak data privately, as
 described in [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+AI-assisted contributions follow the [AI policy](AI_POLICY.md).
 
 ## Development
 

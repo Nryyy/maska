@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- AI policy for contributions (`AI_POLICY.md`).
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

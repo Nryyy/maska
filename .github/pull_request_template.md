@@ -9,6 +9,7 @@
 - [ ] Only invented data in code, tests and `eval/<lang>/dataset.jsonl`
 - [ ] `CHANGELOG.md` updated under "Unreleased"
 - [ ] Metrics of existing languages did not get worse
+- [ ] Significant AI use is disclosed (tool and what it did), or there was none; see the [AI policy](https://github.com/Nryyy/maska/blob/main/AI_POLICY.md)
 
 ## Metrics
 
