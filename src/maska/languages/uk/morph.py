@@ -24,6 +24,12 @@ def name_tags(word: str) -> frozenset[str]:
 
 
 @lru_cache(maxsize=50_000)
+def has_tag(word: str, tag: str) -> bool:
+    """True if some parse of the word has the grammeme, e.g. ADJF (adjective) or gent."""
+    return any(tag in p.tag for p in analyzer().parse(word))
+
+
+@lru_cache(maxsize=50_000)
 def is_known(word: str) -> bool:
     return analyzer().word_is_known(word.lower())
 

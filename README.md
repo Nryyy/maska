@@ -41,7 +41,7 @@ Ukrainian texts, with Ukrainian country identifiers (UA) on by default:
 | `RNOKPP` | 3030526017 (Ukrainian taxpayer number, ІПН) | regex + check digit (country `UA`); lower score without a keyword (РНОКПП/ІПН/код) nearby |
 | `PASSPORT` | КВ 482913, серія КВ № 482913, ID-картка 004817263 | regex + a keyword before the number (паспорт, ID-картка; for booklets also серія) (country `UA`) |
 | `CARD` | 5555 5555 5555 4444 | regex + Luhn |
-| `ADDRESS` | 01001, м. Київ, вул. Лесі Українки, буд. 12, кв. 34 | patterns like «вул./просп./пров. …, буд. …, кв. …» |
+| `ADDRESS` | 01001, м. Київ, вул. Лесі Українки, буд. 12, кв. 34 | patterns like «вул./просп./пров. …, буд. …, кв. …»; also «Оболонський просп., 21», if there is a house number |
 
 Not detected: dates of birth, organization names,
 vehicle plates, addresses without a street type word (e.g. «Хрещатик, 22»).
@@ -171,7 +171,7 @@ eval/<lang>/     # annotated set per language; eval/evaluate.py computes the met
 
 ## Metrics
 
-Ukrainian: 91 fictional fragments (contracts, orders, letters, chats) with 172
+Ukrainian: 95 fictional fragments (contracts, orders, letters, chats) with 175
 annotated entities in `eval/uk/dataset.jsonl`. All names, numbers and addresses in it are invented; see
 [eval/README.md](eval/README.md) for how the data was made and the annotation rules.
 One command:
@@ -187,18 +187,18 @@ the same type.
 
 ```
 type        gold       P       R      F1        P~      R~     F1~
-ADDRESS       16  100.0%   93.8%   96.8%    100.0%   93.8%   96.8%
+ADDRESS       18  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 PASSPORT       6  100.0%   83.3%   90.9%    100.0%   83.3%   90.9%
-PERSON       101   99.0%   98.0%   98.5%     99.0%   98.0%   98.5%
+PERSON       102   99.0%   98.0%   98.5%     99.0%   98.0%   98.5%
 PHONE         15  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 RNOKPP        11  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
-ALL          172   99.4%   97.7%   98.5%     99.4%   97.7%   98.5%
+ALL          175   99.4%   98.3%   98.9%     99.4%   98.3%   98.9%
 ```
 
-Without spaCy: PERSON P 98.9% / R 92.1%, overall F1 96.7%.
+Without spaCy: PERSON P 98.9% / R 92.2%, overall F1 97.1%.
 
 **Presidio on the same set.** The setup uses the same spaCy model and Presidio's
 built-in recognizers for email, UA phone, IBAN and card; its LOCATION is counted as
@@ -206,23 +206,22 @@ ADDRESS. See `eval/presidio_baseline.py`.
 
 ```
 type        gold       P       R      F1        P~      R~     F1~
-ADDRESS       16   16.1%   31.2%   21.3%     51.6%  100.0%   68.1%
+ADDRESS       18   13.9%   27.8%   18.5%     50.0%  100.0%   66.7%
 CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 PASSPORT       6  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
-PERSON       101   75.9%   81.2%   78.5%     88.9%   95.0%   91.9%
+PERSON       102   74.5%   80.4%   77.4%     88.2%   95.1%   91.5%
 PHONE         15   93.8%  100.0%   96.8%     93.8%  100.0%   96.8%
 RNOKPP        11  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
-ALL          172   70.2%   72.7%   71.4%     84.3%   87.2%   85.7%
+ALL          175   67.6%   71.4%   69.4%     82.7%   87.4%   85.0%
 ```
 
 **How to read these numbers.** The set is small, and the same author wrote both the set
 and the detection rules, so the metrics are optimistic. Expect lower numbers on other
 texts. A fair estimate needs a separate held-out set that nobody looked at while tuning.
-Known errors: spaCy tags the word «Виконавець» ("Contractor") as a name; vocative names
-without context are missed («Богдане», «Ромо»); and so is an address with the street
-name before the street type («Оболонському просп., 21»).
+Known errors: spaCy tags the word «Виконавець» ("Contractor") as a name; and vocative
+names without context are missed («Богдане», «Ромо»).
 
 ## HTTP API
 
@@ -275,7 +274,8 @@ reformatted, invented and unused, and restores the data.
   v1 does not fix this.
 * **Not full anonymization.** See above.
 * Ukrainian only for now. Plain text only: no files, PDF or OCR.
-* Phones: Ukrainian formats only. Addresses: only with a street type word.
+* Phones: Ukrainian formats only. Addresses: only with a street type word; if the
+  street name comes first, a house number is needed too.
 * Passport and ID-card numbers have no check digit, so they need a keyword before them:
   «КВ 482913, це мій паспорт» is missed. `Masker(thresholds={"PASSPORT": 0.3})` also masks
   booklet numbers without a keyword, at the cost of more false positives.

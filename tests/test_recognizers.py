@@ -188,6 +188,47 @@ def test_morph_ignores_full_street_words(text):
     assert found(MorphNameRecognizer(), text) == []
 
 
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("ночую в неї на Оболонському просп., 21", "Оболонському просп., 21"),
+        (
+            "за адресою 02000, м. Київ, Велика Васильківська вул., буд. 72, кв. 41, дім",
+            "02000, м. Київ, Велика Васильківська вул., буд. 72, кв. 41",
+        ),
+        ("У Тихому провулку, 4", "Тихому провулку, 4"),
+        ("на Лесі Українки бульв., 26", "Лесі Українки бульв., 26"),
+        ("Садова вул., 3, м. Полтава, 36000, далі", "Садова вул., 3, м. Полтава, 36000"),
+        ("Олена Садова вул., 3", "Садова вул., 3"),
+        ("Контрактова площа, 4", "Контрактова площа, 4"),
+    ],
+)
+def test_address_name_before_street_type(text, expected):
+    assert found(AddressRecognizer(), text) == [expected]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Загальна площа 54,3 кв. м",
+        "Загальна площа, 120",
+        "Орендована площа 1 200 кв. м",
+        "Орендована площа 54 м²",
+        "Земельна площа 2 га",
+        "На площі 5 людей",
+        "Наша вулиця, 5 будинків",
+        "Живу на Оболонському просп.",
+    ],
+)
+def test_address_name_before_street_type_look_alikes(text):
+    assert found(AddressRecognizer(), text) == []
+
+
+def test_word_before_a_regular_address_is_not_part_of_it():
+    text = "Іваненко вул. Шевченка, 17"
+    assert found(AddressRecognizer(), text) == ["вул. Шевченка, 17"]
+
+
 def test_address_after_instrumental_square():
     text = "йти площею Ринок, буд. 5, далі"
     assert found(AddressRecognizer(), text) == ["площею Ринок, буд. 5"]
