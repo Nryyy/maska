@@ -8,9 +8,15 @@ from maska.recognizers.base import Recognizer
 
 def _recognizers() -> list[Recognizer]:
     from maska.languages.uk.address import AddressRecognizer
+    from maska.languages.uk.birthdate import BirthDateRecognizer
     from maska.languages.uk.names import InitialsNameRecognizer, MorphNameRecognizer
 
-    return [AddressRecognizer(), InitialsNameRecognizer(), MorphNameRecognizer()]
+    return [
+        AddressRecognizer(),
+        BirthDateRecognizer(),
+        InitialsNameRecognizer(),
+        MorphNameRecognizer(),
+    ]
 
 
 def _lemmas(word: str) -> frozenset[str]:

@@ -14,7 +14,7 @@ Each line is `{"id", "genre", "text"}`, and entities are marked inline:
 
 | Language | File | Fragments | Entities |
 |---|---|---|---|
-| Ukrainian | `uk/dataset.jsonl` | 101 | 178 |
+| Ukrainian | `uk/dataset.jsonl` | 109 | 190 |
 
 ## All data is invented
 
@@ -35,6 +35,8 @@ own data, open an issue or a private report and it will be replaced.
   («пане», «директор»). A street named after a person is part of `ADDRESS`.
 - `ADDRESS`: from the postcode or city (if they are part of the same address) to the
   flat or office number. A city on its own is not annotated.
+- `BIRTHDATE`: the date or the year only, without «р.н.» or «року». Other dates are not
+  annotated.
 - Company e-mails and phones are annotated too: maska masks all of them.
 - Fragments with no entities are kept on purpose; they measure false positives.
 - Each set covers several genres: contracts, official orders, letters, chats.

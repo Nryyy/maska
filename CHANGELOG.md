@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows
 - Addresses with the street name before the street type: «Оболонському просп., 21» (#8).
 - Vocative first names without context, next to a comma or before «!»: «Богдане, …»,
   «Привіт, Богдане», «Ромо!» (#9).
+- `BIRTHDATE`: dates and years of birth, when birth words stand right next to them (#10).
 
 ### Fixed
 

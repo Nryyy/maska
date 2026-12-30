@@ -42,9 +42,10 @@ Ukrainian texts, with Ukrainian country identifiers (UA) on by default:
 | `PASSPORT` | КВ 482913, серія КВ № 482913, ID-картка 004817263 | regex + a keyword before the number (паспорт, ID-картка; for booklets also серія) (country `UA`) |
 | `CARD` | 5555 5555 5555 4444 | regex + Luhn |
 | `ADDRESS` | 01001, м. Київ, вул. Лесі Українки, буд. 12, кв. 34 | patterns like «вул./просп./пров. …, буд. …, кв. …»; also «Оболонський просп., 21», if there is a house number |
+| `BIRTHDATE` | 04.11.1990 р.н., дата народження 04.11.1990, народився 4 листопада 1990 року, 1978 р.н. | regex + birth words right next to the date; other dates stay |
 
-Not detected: dates of birth, organization names,
-vehicle plates, addresses without a street type word (e.g. «Хрещатик, 22»).
+Not detected: organization names, vehicle plates, addresses without a street type word
+(e.g. «Хрещатик, 22»).
 
 ## Installation
 
@@ -129,7 +130,7 @@ Recognizers come in three groups, so a new language reuses most of the work:
   phone and РНОКПП. They depend on the country, not the language: a Polish letter can
   contain a Ukrainian phone number, so `Masker(lang="pl", countries=["PL", "UA"])` will
   work once Polish exists.
-* **Language:** person names, addresses, the spaCy model, and the lemmatizer that
+* **Language:** person names, addresses, birth dates, the spaCy model, and the lemmatizer that
   merges inflected forms of a name.
 
 Labels such as `<PERSON_1>` and the `unmask()` step are the same for every language.
@@ -144,7 +145,7 @@ src/maska/
   recognizers/   # each has find(text) -> list[Entity(start, end, type, score)]
     common.py    #   e-mail, IBAN, card
     countries/   #   ua.py: phone, RNOKPP, passport
-  languages/     # one package per language: uk/ (names, addresses, pymorphy3 lemmas)
+  languages/     # one package per language: uk/ (names, addresses, birth dates, pymorphy3 lemmas)
   resolver.py    # score threshold (0.4, can be set per type); of overlapping spans the longer wins
   labels.py      # label format <TYPE_N>, numbering that skips labels already in the text
   persons.py     # merging inflected mentions of one name
@@ -171,7 +172,7 @@ eval/<lang>/     # annotated set per language; eval/evaluate.py computes the met
 
 ## Metrics
 
-Ukrainian: 101 fictional fragments (contracts, orders, letters, chats) with 178
+Ukrainian: 109 fictional fragments (contracts, orders, letters, chats) with 190
 annotated entities in `eval/uk/dataset.jsonl`. All names, numbers and addresses in it are invented; see
 [eval/README.md](eval/README.md) for how the data was made and the annotation rules.
 One command:
@@ -188,17 +189,18 @@ the same type.
 ```
 type        gold       P       R      F1        P~      R~     F1~
 ADDRESS       18  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
+BIRTHDATE      8  100.0%   87.5%   93.3%    100.0%   87.5%   93.3%
 CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 PASSPORT       6  100.0%   83.3%   90.9%    100.0%   83.3%   90.9%
-PERSON       105   97.2%  100.0%   98.6%     97.2%  100.0%   98.6%
+PERSON       109   97.3%  100.0%   98.6%     97.3%  100.0%   98.6%
 PHONE         15  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 RNOKPP        11  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
-ALL          178   98.3%   99.4%   98.9%     98.3%   99.4%   98.9%
+ALL          190   98.4%   98.9%   98.7%     98.4%   98.9%   98.7%
 ```
 
-Without spaCy: PERSON P 99.0% / R 95.2%, overall F1 98.0%.
+Without spaCy: PERSON P 99.0% / R 95.4%, overall F1 97.9%.
 
 **Presidio on the same set.** The setup uses the same spaCy model and Presidio's
 built-in recognizers for email, UA phone, IBAN and card; its LOCATION is counted as
@@ -206,15 +208,16 @@ ADDRESS. See `eval/presidio_baseline.py`.
 
 ```
 type        gold       P       R      F1        P~      R~     F1~
-ADDRESS       18   13.9%   27.8%   18.5%     50.0%  100.0%   66.7%
+ADDRESS       18   13.5%   27.8%   18.2%     48.6%  100.0%   65.5%
+BIRTHDATE      8  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
 CARD           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 EMAIL         13  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 IBAN           5  100.0%  100.0%  100.0%    100.0%  100.0%  100.0%
 PASSPORT       6  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
-PERSON       105   73.5%   79.0%   76.1%     86.7%   93.3%   89.9%
+PERSON       109   74.4%   79.8%   77.0%     87.2%   93.6%   90.3%
 PHONE         15   93.8%  100.0%   96.8%     93.8%  100.0%   96.8%
 RNOKPP        11  100.0%    0.0%    0.0%    100.0%    0.0%    0.0%
-ALL          178   67.0%   70.8%   68.9%     81.9%   86.5%   84.2%
+ALL          190   67.4%   68.4%   67.9%     81.9%   83.2%   82.5%
 ```
 
 **How to read these numbers.** The set is small, and the same author wrote both the set
@@ -280,6 +283,8 @@ reformatted, invented and unused, and restores the data.
 * Passport and ID-card numbers have no check digit, so they need a keyword before them:
   «КВ 482913, це мій паспорт» is missed. `Masker(thresholds={"PASSPORT": 0.3})` also masks
   booklet numbers without a keyword, at the cost of more false positives.
+* Dates of birth need birth words right next to them: «народився син 04.11.2025» and dates
+  written fully in words are missed.
 * RNOKPP without a keyword nearby gets a low score. Without such a keyword, a 10-digit
   number starting with 0 is treated as a phone.
 
