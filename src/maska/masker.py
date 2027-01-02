@@ -4,30 +4,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
 
 from maska.entity import Entity
-from maska.labels import LABEL_RE, LabelAllocator, canonical_label, labels_in, normalize_label
+from maska.labels import LABEL_RE, canonical_label, labels_in, normalize_label
 from maska.languages import DEFAULT_LANGUAGE, Language, get_language
-from maska.persons import PersonClusters
 from maska.pipeline import default_recognizers
 from maska.recognizers import Recognizer
 from maska.resolver import DEFAULT_THRESHOLD, resolve
-
-
-@dataclass
-class MaskResult:
-    text: str
-    mapping: dict[str, str]
-    entities: list[Entity] = field(default_factory=list)
-    labels: list[str] = field(default_factory=list)  # label of each entity, same order
-    lang: str = DEFAULT_LANGUAGE
-
-
-@dataclass
-class UnmaskResult:
-    text: str
-    unknown_labels: list[str] = field(default_factory=list)
+from maska.session import MaskResult, Session, UnmaskResult
 
 
 class Masker:
@@ -74,35 +58,12 @@ class Masker:
             raw.extend(rec.find(text))
         return resolve(raw, self.threshold, self.thresholds)
 
-    def mask(self, text: str) -> MaskResult:
-        entities = self.find(text)
-        labels = self._assign_labels(text, entities)
-        mapping: dict[str, str] = {}
-        for ent, label in zip(entities, labels, strict=True):
-            mapping.setdefault(label, ent.text_in(text))
-        return MaskResult(
-            _substitute(text, entities, labels), mapping, entities, labels, self.language.code
-        )
+    def session(self) -> Session:
+        """Start a dialog."""
+        return Session(self)
 
-    def _assign_labels(self, text: str, entities: Sequence[Entity]) -> list[str]:
-        """One label per entity: the same value, or the same person, gets the same label."""
-        allocator = LabelAllocator(text)
-        persons = PersonClusters(self.language.lemmas, self.language.name_lemmas)
-        exact: dict[tuple[str, str], str] = {}
-        labels: list[str] = []
-        for ent in entities:
-            surface = ent.text_in(text)
-            label = exact.get((ent.type, surface))
-            if label is None and ent.type == "PERSON" and self.merge_inflections:
-                mention, label = persons.find(surface)
-                if label is None:
-                    label = allocator.new(ent.type)
-                    persons.add(mention, label)
-            if label is None:
-                label = allocator.new(ent.type)
-            exact[(ent.type, surface)] = label
-            labels.append(label)
-        return labels
+    def mask(self, text: str) -> MaskResult:
+        return self.session().mask(text)
 
     @staticmethod
     def unmask(text: str, mapping: Mapping[str, str]) -> UnmaskResult:
@@ -119,16 +80,6 @@ class Masker:
             return m.group(0)
 
         return UnmaskResult(LABEL_RE.sub(replace, text), unknown)
-
-
-def _substitute(text: str, entities: Sequence[Entity], labels: Sequence[str]) -> str:
-    parts, pos = [], 0
-    for ent, label in zip(entities, labels, strict=True):
-        parts.append(text[pos : ent.start])
-        parts.append(label)
-        pos = ent.end
-    parts.append(text[pos:])
-    return "".join(parts)
 
 
 def mask(text: str, masker: Masker | None = None) -> MaskResult:
