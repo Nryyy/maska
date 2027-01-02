@@ -29,6 +29,7 @@ from maska.masker import Masker
 from maska.recognizers import SpacyNerRecognizer
 
 MAX_TEXT = int(os.environ.get("MASKA_MAX_TEXT", "200000"))
+MAX_MAPPING = 10_000  # entries
 # Languages to load at startup (comma-separated); others load on first request.
 PRELOAD = [c for c in os.environ.get("MASKA_PRELOAD", DEFAULT_LANGUAGE).split(",") if c.strip()]
 
@@ -36,6 +37,7 @@ PRELOAD = [c for c in os.environ.get("MASKA_PRELOAD", DEFAULT_LANGUAGE).split(",
 class MaskRequest(BaseModel):
     text: str = Field(max_length=MAX_TEXT)
     lang: str = Field(DEFAULT_LANGUAGE, max_length=16, description="ISO 639-1 code")
+    mapping: dict[str, str] | None = Field(None, max_length=MAX_MAPPING)
 
 
 class EntityOut(BaseModel):
@@ -99,7 +101,7 @@ def create_app(
     async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
         # FastAPI echoes the invalid input by default; it may contain personal data.
         detail = [
-            {"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()
+            {"loc": e["loc"][:2], "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()
         ]
         return JSONResponse(status_code=422, content={"detail": detail})
 
@@ -118,7 +120,12 @@ def create_app(
 
     @app.post("/mask", response_model=MaskResponse)
     def mask(req: MaskRequest) -> MaskResponse:
-        result = get_masker(req.lang).mask(req.text)
+        masker = get_masker(req.lang)
+        try:
+            session = masker.session(req.mapping)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        result = session.mask(req.text)
         return MaskResponse(
             text=result.text,
             mapping=result.mapping,

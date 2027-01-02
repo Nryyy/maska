@@ -95,6 +95,27 @@ restored = masker.unmask(reply, result.mapping)
 Tell the model to keep the labels as they are, for example in the system prompt:
 "Use labels such as <PERSON_1> exactly as written; do not change them or invent new ones."
 
+### Dialogs
+
+`mask()` numbers labels from 1 on every call. In a multi-turn chat, use one session per
+dialog, so that a label means the same value in every message:
+
+```python
+session = masker.session()
+
+session.mask("Погоджує Іваненко П.М.").text  # "Погоджує <PERSON_1>"
+r = session.mask("Передай Ковальчуку Дмитру і Іваненку П.М.")
+r.text  # "Передай <PERSON_2> і <PERSON_1>"
+session.unmask(call_your_llm(r.text)).text
+
+saved = session.mapping  # a plain dict; can be stored as JSON
+session = masker.session(saved)  # continue the dialog later
+```
+
+`session.mapping` and `r.mapping` cover the whole dialog. They contain personal data, so
+store them accordingly. Continue a dialog with the same `Masker` settings. A session is not
+thread-safe: mask the messages of one dialog one after another.
+
 ### Options
 
 ```python
@@ -148,6 +169,7 @@ src/maska/
   languages/     # one package per language: uk/ (names, addresses, birth dates, pymorphy3 lemmas)
   resolver.py    # score threshold (0.4, can be set per type); of overlapping spans the longer wins
   labels.py      # label format <TYPE_N>, numbering that skips labels already in the text
+  session.py     # Session: labels that stay the same across a dialog
   persons.py     # merging inflected mentions of one name
   check.py       # what the LLM did with the labels
   api.py         # FastAPI
@@ -254,6 +276,20 @@ curl -s localhost:8000/unmask -H 'Content-Type: application/json' \
 # {"text":"Лист для Іваненко П.М. і <PERSON_2>","unknown_labels":["<PERSON_2>"]}
 ```
 
+To continue a dialog, send the `mapping` from the previous `/mask` response with the next
+message. The response returns the updated mapping of the whole dialog:
+
+```bash
+curl -s localhost:8000/mask -H 'Content-Type: application/json' \
+  -d '{"text":"Передай Ковальчуку Дмитру і Іваненку П.М.","mapping":{"<PERSON_1>":"Іваненко П.М."}}'
+# {"text":"Передай <PERSON_2> і <PERSON_1>","mapping":{"<PERSON_1>":"Іваненко П.М.",
+#  "<PERSON_2>":"Ковальчуку Дмитру"},"entities":[...],"lang":"uk"}
+```
+
+Send the messages of one dialog one after another: parallel requests with the same mapping
+can give one new label to two values. A mapping with an invalid label or more than 10 000
+entries returns 422.
+
 `lang` is optional and defaults to `uk`; an unsupported language returns 422. Each
 language's models are loaded once, on first use, or at startup for the languages in
 `MASKA_PRELOAD` (comma-separated, default `uk`).
@@ -281,6 +317,15 @@ reformatted, invented and unused, and restores the data.
   becomes «Шановний Ковальчука Дмитра Сергійовича»: the mapping stores a single form.
   v1 does not fix this.
 * **Not full anonymization.** See above.
+* **Namesakes.** Names that match are treated as one person, in a session across the whole
+  dialog. Paired names stay apart, except for forms that are ambiguous in themselves.
+* **Continued dialogs** (`masker.session(mapping)` and `mapping` over HTTP) know only what is
+  in the mapping:
+  * If the first mention of a person was ambiguous («Валентині Сороці»), «Валентин Сорока»
+    and «Валентина Сорока» can later get the same label, and `unmask` then restores the
+    wrong form or person. A session kept in memory learns from the mentions in between.
+  * A label that a user typed, such as `<PERSON_5>`, can later be given to a real person if
+    the mapping had not reached that number yet.
 * Ukrainian only for now. Plain text only: no files, PDF or OCR.
 * Phones: Ukrainian formats only. Addresses: only with a street type word; if the
   street name comes first, a house number is needed too.

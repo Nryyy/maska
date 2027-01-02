@@ -64,3 +64,39 @@ def test_unknown_language_is_rejected(client):
     r = client.post("/mask", json={"text": SECRET, "lang": "xx"})
     assert r.status_code == 422
     assert "Іваненко" not in r.text
+
+
+def test_dialog_over_http(client):
+    first = client.post("/mask", json={"text": "Погоджує Іваненко П.М."}).json()
+    second = client.post(
+        "/mask",
+        json={"text": "Передай Ковальчуку Дмитру і Іваненку П.М.", "mapping": first["mapping"]},
+    ).json()
+    assert second["text"] == "Передай <PERSON_2> і <PERSON_1>"
+    assert second["mapping"] == {
+        "<PERSON_1>": "Іваненко П.М.",
+        "<PERSON_2>": "Ковальчуку Дмитру",
+    }
+
+
+@pytest.mark.parametrize(
+    "mapping",
+    [
+        {"Таємний": "Іваненко П.М."},
+        {"Таємний": 5},
+        {f"<PERSON_{i}>": "Таємний" for i in range(1, 10_002)},
+    ],
+    ids=["not-a-label", "bad-value-type", "too-many"],
+)
+def test_bad_mapping_is_422_without_echo(client, caplog, mapping):
+    with caplog.at_level(logging.DEBUG):
+        r = client.post("/mask", json={"text": "Привіт", "mapping": mapping})
+    assert r.status_code == 422
+    assert "Таємний" not in r.text and "Іваненко" not in r.text
+    assert "Таємний" not in caplog.text
+
+
+def test_unmask_validation_error_does_not_echo_mapping_keys(client):
+    r = client.post("/unmask", json={"text": "Привіт", "mapping": {"Таємний": 5}})
+    assert r.status_code == 422
+    assert "Таємний" not in r.text

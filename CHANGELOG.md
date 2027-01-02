@@ -14,6 +14,9 @@ All notable changes are listed here. The format follows
 - Vocative first names without context, next to a comma or before «!»: «Богдане, …»,
   «Привіт, Богдане», «Ромо!» (#9).
 - `BIRTHDATE`: dates and years of birth, when birth words stand right next to them (#10).
+- Dialogs: `Masker.session()` keeps labels the same across messages, and
+  `Masker.session(mapping)` continues a saved dialog. `POST /mask` accepts an optional
+  `mapping` for the same purpose.
 
 ### Fixed
 
@@ -22,6 +25,7 @@ All notable changes are listed here. The format follows
 - Paired male and female names («Петренко Валентин» and «Петренко Валентина») no longer
   share a label, which made `unmask()` restore the wrong person. Ambiguous forms may now
   get a separate label. Languages can set `name_lemmas` to read the words of a name together.
+- HTTP validation errors no longer echo the keys of `mapping`.
 
 ## [0.1.0] - 2026-12-27
 

@@ -32,8 +32,21 @@ class LabelAllocator:
     """Hands out <TYPE_N> labels, skipping the ones already present in the input text."""
 
     def __init__(self, text: str = "") -> None:
-        self._reserved = {canonical_label(k, n) for k, n in LABEL_RE.findall(text)}
+        self._reserved: set[str] = set()
         self._counters: dict[str, int] = {}
+        self.reserve(text)
+
+    def reserve(self, text: str) -> None:
+        """Never hand out the labels that appear in `text`."""
+        self._reserved.update(labels_in(text))
+
+    def resume_after(self, label: str) -> None:
+        """Continue numbering this label's type after it, unless already past it."""
+        m = EXACT_LABEL_RE.fullmatch(label)
+        if m is None:
+            raise ValueError("not a label")
+        kind, number = label[1:-1].rsplit("_", 1)
+        self._counters[kind] = max(self._counters.get(kind, 0), int(number))
 
     def new(self, kind: str) -> str:
         n = self._counters.get(kind, 0)
