@@ -159,6 +159,10 @@ eval/<lang>/     # annotated set per language; eval/evaluate.py computes the met
   compared by the language's lemmas (pymorphy3 for Ukrainian; a language without a
   lemmatizer compares words as they are), and word order does not matter
   («Олена Коваленко» = «Коваленко Олени»).
+* **Paired names stay apart.** «Петренко Валентин» and «Петренко Валентина» are two
+  people; gender and case agreement tells «Валентина Петренка» (him) from «Валентина
+  Петренко» (her). Some forms stay ambiguous, such as a bare «Валентину»: it joins the
+  only matching person in the text, or gets its own label if there are several.
 * **Different forms of a name are not merged.** «Іваненко П.М.», «Іваненко Петро» and a
   bare «Іваненко» get different labels: they may be different people.
 * **Labels already in the input are not reused.** If the text already contains

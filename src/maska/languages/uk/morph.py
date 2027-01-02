@@ -66,16 +66,50 @@ def is_vocative_name(word: str) -> bool:
     return vocative and all("voct" in p.tag for p in _common_parses(word))
 
 
-@lru_cache(maxsize=50_000)
-def lemmas(word: str) -> frozenset[str]:
-    """Possible dictionary forms of a word, preferring name readings.
+_Form = tuple[str | None, str | None]  # (gender, case)
 
-    A set rather than one lemma because forms are ambiguous: «Петра» is either
-    the genitive of «Петро» or the nominative of «Петра».
+
+def _name_readings(word: str) -> list[tuple[str, _Form]]:
+    """(lemma, form) for each way to read the word as one person's name.
+
+    Plural readings are left out: «Валентин» is also the genitive plural of
+    «Валентина», but a name in a text is one person.
     """
-    parses = analyzer().parse(word)
-    named = [p for p in parses if NAME_TAGS & set(p.tag.grammemes)]
-    chosen = named or parses
-    forms = {p.normal_form.lower() for p in chosen}
-    forms.add(word.lower())
-    return frozenset(forms)
+    return [
+        (p.normal_form.lower(), (p.tag.gender, p.tag.case))
+        for p in analyzer().parse(word)
+        if NAME_TAGS & set(p.tag.grammemes) and p.tag.number != "plur"
+    ]
+
+
+@lru_cache(maxsize=50_000)
+def name_lemmas(words: tuple[str, ...]) -> tuple[frozenset[str], ...]:
+    """Possible dictionary forms of each word of one name.
+
+    A set rather than one lemma because forms are ambiguous: «Валентина» is the
+    genitive of «Валентин» or the nominative of «Валентина». The words of a name agree
+    in gender and case, which settles most of it: «Валентина Петренка» is a man,
+    «Валентина Петренко» a woman. If that is not enough, the nominative wins.
+    """
+    readings = [_name_readings(w) for w in words]
+    forms = [{form for _, form in r} for r in readings if r]
+    shared = set.intersection(*forms) if forms else set()
+    if shared:
+        readings = [[x for x in r if x[1] in shared] for r in readings]
+    return tuple(_lemma_set(w, r) for w, r in zip(words, readings, strict=True))
+
+
+def _lemma_set(word: str, readings: list[tuple[str, _Form]]) -> frozenset[str]:
+    found = {lemma for lemma, _ in readings}
+    if len(found) > 1:
+        found = {lemma for lemma, (_, case) in readings if case == "nomn"} or found
+    if not readings:
+        found = {p.normal_form.lower() for p in analyzer().parse(word)}
+    if not readings or not is_known(word):
+        found.add(word.lower())  # the dictionary form is a guess; keep the word itself too
+    return frozenset(found)
+
+
+def lemmas(word: str) -> frozenset[str]:
+    """Possible dictionary forms of a name that is a single word."""
+    return name_lemmas((word,))[0]

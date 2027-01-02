@@ -53,7 +53,8 @@ Open an "Add a language" issue first, so the work is not done twice. Then:
    NER can come later.
 3. **Lemmas.** If the language inflects names, give `lemmas=` a function that returns
    the possible base forms of a word, so that inflected forms of a name get one label.
-   Without it, words are compared case-folded, as they are.
+   Without it, words are compared case-folded, as they are. If the words of a name help
+   to read each other (gender, case), also give `name_lemmas=`, which gets them together.
 4. **NER (optional).** Set `spacy_model` and `ner_labels` and add a `model-<code>`
    dependency group in `pyproject.toml` with the model's wheel URL.
 5. **Dependencies.** Add an extra named after the code in `pyproject.toml`, and list
