@@ -26,3 +26,18 @@ def test_person_clusters_match_by_lemmas():
     clusters.add(mention, "<PERSON_1>")
     assert clusters.find("Петро")[1] == "<PERSON_1>"
     assert clusters.find("Олена")[1] is None
+
+
+def test_allocator_reserves_later_texts():
+    alloc = LabelAllocator()
+    assert alloc.new("PERSON") == "<PERSON_1>"
+    alloc.reserve("шаблон <PERSON_2>")
+    assert alloc.new("PERSON") == "<PERSON_3>"
+
+
+def test_allocator_resumes_after_highest_label():
+    alloc = LabelAllocator()
+    for label in ("<PERSON_4>", "<PERSON_2>"):
+        alloc.resume_after(label)
+    assert alloc.new("PERSON") == "<PERSON_5>"
+    assert alloc.new("EMAIL") == "<EMAIL_1>"
