@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from maska.entity import Entity
-from maska.labels import LabelAllocator
+from maska.labels import LABEL_RE, LabelAllocator, canonical_label
 from maska.languages import DEFAULT_LANGUAGE
 from maska.persons import PersonClusters
 
@@ -36,17 +36,38 @@ class Session:
     Not thread-safe: mask the messages of a dialog one after another.
     """
 
-    def __init__(self, masker: Masker) -> None:
+    def __init__(self, masker: Masker, mapping: Mapping[str, str] | None = None) -> None:
         self._masker = masker
         self._allocator = LabelAllocator()
         self._persons = PersonClusters(masker.language.lemmas, masker.language.name_lemmas)
         self._exact: dict[tuple[str, str], str] = {}
         self._mapping: dict[str, str] = {}
+        self._resume(mapping or {})
 
     @property
     def mapping(self) -> dict[str, str]:
         """Labels and values of the whole dialog (a copy). Contains personal data."""
         return dict(self._mapping)
+
+    def _resume(self, mapping: Mapping[str, str]) -> None:
+        rows = []
+        for key, value in mapping.items():
+            m = LABEL_RE.fullmatch(key.strip())
+            try:
+                label = canonical_label(*m.groups()) if m else None
+            except ValueError:  # more digits than int() accepts
+                label = None
+            if m is None or label is None:
+                raise ValueError("mapping has a key that is not a label like <PERSON_1>")
+            if label in self._mapping:
+                raise ValueError("mapping has two keys for the same label")
+            self._mapping[label] = value
+            rows.append((m[1].upper(), int(m[2]), label, value))
+        for kind, _, label, value in sorted(rows):
+            self._allocator.resume_after(label)
+            self._exact.setdefault((kind, value), label)
+            if kind == "PERSON":
+                self._persons.add(self._persons.parse(value), label)
 
     def mask(self, text: str) -> MaskResult:
         """Mask one message. The result's mapping covers the whole dialog so far."""

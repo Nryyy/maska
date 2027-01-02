@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from maska import Masker
@@ -80,3 +82,50 @@ def test_without_merging_only_identical_strings_share_a_label():
     session.mask(TURN_1)
     assert session.mask("Передай Іваненку П.М.").text == "Передай <PERSON_2>"
     assert session.mask(TURN_1).text == "Погоджує <PERSON_1>"
+
+
+# --- resuming ---
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_resume_before_every_turn(masker, reverse):
+    mapping, out = {}, []
+    for turn in (TURN_1, TURN_2, TURN_3):
+        r = masker.session(mapping).mask(turn)
+        out.append(r.text)
+        mapping = json.loads(json.dumps(r.mapping))
+        if reverse:
+            mapping = dict(reversed(mapping.items()))
+    assert out == MASKED
+
+
+def test_resume_continues_after_highest_number(masker):
+    session = masker.session({"<PERSON_2>": "Іваненко П.М."})
+    assert session.mask("Погоджує Бондар О.І.").text == "Погоджує <PERSON_3>"
+
+
+def test_resume_normalizes_and_keeps_other_types(masker):
+    session = masker.session({"< person_1 >": "Іваненко П.М.", "<ORG_1>": "Ромашка"})
+    assert session.mapping == {"<PERSON_1>": "Іваненко П.М.", "<ORG_1>": "Ромашка"}
+    assert session.unmask("<ORG_1>").text == "Ромашка"
+
+
+def test_resume_copies_the_callers_mapping(masker):
+    mapping = {"<PERSON_1>": "Іваненко П.М."}
+    masker.session(mapping).mask("Погоджує Бондар О.І.")
+    assert mapping == {"<PERSON_1>": "Іваненко П.М."}
+
+
+@pytest.mark.parametrize(
+    "mapping",
+    [
+        {"Таємний": "Іваненко П.М."},
+        {"<PERSON_1>": "Іваненко П.М.", "<person_01>": "Таємний"},
+        {"<PERSON_" + "9" * 5000 + ">": "Таємний"},
+    ],
+    ids=["not-a-label", "duplicate", "huge-number"],
+)
+def test_bad_mapping_is_rejected_without_echo(masker, mapping):
+    with pytest.raises(ValueError) as e:
+        masker.session(mapping)
+    assert "Таємний" not in str(e.value) and "Іваненко" not in str(e.value)

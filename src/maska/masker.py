@@ -58,9 +58,9 @@ class Masker:
             raw.extend(rec.find(text))
         return resolve(raw, self.threshold, self.thresholds)
 
-    def session(self) -> Session:
-        """Start a dialog."""
-        return Session(self)
+    def session(self, mapping: Mapping[str, str] | None = None) -> Session:
+        """Start a dialog, or continue one from its saved `Session.mapping`."""
+        return Session(self, mapping)
 
     def mask(self, text: str) -> MaskResult:
         return self.session().mask(text)
