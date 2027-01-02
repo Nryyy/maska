@@ -87,7 +87,7 @@ class Masker:
     def _assign_labels(self, text: str, entities: Sequence[Entity]) -> list[str]:
         """One label per entity: the same value, or the same person, gets the same label."""
         allocator = LabelAllocator(text)
-        persons = PersonClusters(self.language.lemmas)
+        persons = PersonClusters(self.language.lemmas, self.language.name_lemmas)
         exact: dict[tuple[str, str], str] = {}
         labels: list[str] = []
         for ent in entities:

@@ -25,12 +25,19 @@ def _lemmas(word: str) -> frozenset[str]:
     return lemmas(word)
 
 
+def _name_lemmas(words: tuple[str, ...]) -> tuple[frozenset[str], ...]:
+    from maska.languages.uk.morph import name_lemmas
+
+    return name_lemmas(words)
+
+
 LANGUAGE = Language(
     code="uk",
     name="Ukrainian",
     recognizers=_recognizers,
     countries=("UA",),
     lemmas=_lemmas,
+    name_lemmas=_name_lemmas,
     spacy_model="uk_core_news_lg",
     ner_labels={"PER": "PERSON"},
     requires=("pymorphy3", "pymorphy3_dicts_uk"),

@@ -19,6 +19,9 @@ All notable changes are listed here. The format follows
 
 - Names after a word that only ends like «с.», «м.» or «АТ» («час. Дмитре», «адвокат
   Іваненко П.М.») are no longer skipped.
+- Paired male and female names («Петренко Валентин» and «Петренко Валентина») no longer
+  share a label, which made `unmask()` restore the wrong person. Ambiguous forms may now
+  get a separate label. Languages can set `name_lemmas` to read the words of a name together.
 
 ## [0.1.0] - 2026-12-27
 
